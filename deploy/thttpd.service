@@ -1,0 +1,28 @@
+# 留言板 HTTP 服务器的 systemd 服务文件模板
+#
+# 部署到服务器后的使用步骤：
+#   1. 把本文件复制到 /etc/systemd/system/thttpd.service
+#   2. 按实际路径修改下面的 WorkingDirectory 和 ExecStart（去掉#号，改路径）
+#   3. sudo systemctl daemon-reload        重新加载服务配置
+#   4. sudo systemctl enable thttpd        设置开机自启
+#   5. sudo systemctl start thttpd         启动服务
+#   6. sudo systemctl status thttpd        查看运行状态
+#
+[Unit]
+Description=Message Board HTTP Server (C++ 课程项目)
+After=network.target
+
+[Service]
+# 服务器代码里用的是相对路径 ../wwwroot 和 ../data，
+# 所以工作目录必须是 thttpd.out 所在的 build 目录
+#WorkingDirectory=/home/nesa/message-board/build
+# 启动命令：可执行文件 + 端口号
+#ExecStart=/home/nesa/message-board/build/thttpd.out 8080
+# 进程意外退出后 3 秒自动重启
+Restart=always
+RestartSec=3
+# 以哪个用户身份运行（不建议用 root 跑）
+#User=nesa
+
+[Install]
+WantedBy=multi-user.target

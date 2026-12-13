@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>留言板</title>
+    <style type="text/css">
+        * {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            /* 暖色墙面：牛皮纸质感 */
+            background-color: #f3e9d7;
+            background-image:
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 6px),
+                linear-gradient(160deg, #f6ede0 0%, #efe3cd 100%);
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: #4a4035;
+            padding-bottom: 48px;
+        }
+
+        /* ---------- 标题区 ---------- */
+        .board-header {
+            text-align: center;
+            padding: 48px 16px 8px;
+        }
+
+        .board-header h1 {
+            font-family: "Xingkai SC", "STXingkai", "KaiTi", "楷体", cursive;
+            font-size: 52px;
+            font-weight: normal;
+            color: #6b4f3a;
+            letter-spacing: 8px;
+            text-shadow: 2px 2px 0 rgba(255,255,255,0.7);
+        }
+
+        .board-header p {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #a08c75;
+            letter-spacing: 2px;
+        }
+
+        /* ---------- 发留言区 ---------- */
+        .compose {
+            position: relative;
+            width: min(480px, 90%);
+            margin: 32px auto 48px;
+            padding: 28px 24px 24px;
+            background: #fffdf5;
+            border: 2px dashed #d8c9a8;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        }
+
+        /* 顶部胶带 */
+        .compose::before {
+            content: "";
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            width: 96px;
+            height: 24px;
+            transform: translateX(-50%) rotate(-3deg);
+            background: rgba(255,255,255,0.6);
+            border: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .compose input,
+        .compose textarea {
+            display: block;
+            width: 100%;
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border: 1px solid #e0d5bd;
+            border-radius: 4px;
+            outline: none;
+            background: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            color: #4a4035;
+            transition: border-color 0.2s;
+        }
+
+        .compose input:focus,
+        .compose textarea:focus {
+            border-color: #e07a5f;
+        }
+
+        .compose textarea {
+            resize: vertical;
+            min-height: 76px;
+            line-height: 1.6;
+        }
+
+        .submit-btn {
+            display: block;
+            margin: 0 auto;
+            padding: 10px 36px;
+            border: none;
+            border-radius: 999px;
+            background: #e07a5f;
+            color: #fff;
+            font-size: 15px;
+            letter-spacing: 4px;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(224,122,95,0.35);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(224,122,95,0.4);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(224,122,95,0.3);
+        }
+
+        /* ---------- 留言墙 ---------- */
+        .wall {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 28px 32px;
+            width: min(1200px, 92%);
+            margin: 0 auto;
+        }
+
+        /* 单张便签 */
+        .note {
+            position: relative;
+            width: 220px;
+            min-height: 150px;
+            padding: 34px 20px 18px;
+            background: #fef9c3;
+            box-shadow: 0 5px 12px rgba(90,70,50,0.18);
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* 便签顶部胶带 */
+        .note::before {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            width: 70px;
+            height: 22px;
+            transform: translateX(-50%) rotate(-4deg);
+            background: rgba(255,255,255,0.5);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+
+        /* 四种便签颜色 + 随机感的倾斜角度（按顺序循环） */
+        .note:nth-child(4n+1) { background: #fef9c3; transform: rotate(-2deg); }
+        .note:nth-child(4n+2) { background: #fdd0d8; transform: rotate(1.6deg); }
+        .note:nth-child(4n+3) { background: #bfe3fd; transform: rotate(-0.8deg); }
+        .note:nth-child(4n)   { background: #d1f2d0; transform: rotate(2.4deg); }
+
+        /* 悬停时摆正并微微抬起 */
+        .note:hover {
+            transform: rotate(0deg) translateY(-6px);
+            z-index: 1;
+        }
+
+        .note-content {
+            font-family: "KaiTi", "STKaiti", "楷体", cursive;
+            font-size: 18px;
+            line-height: 1.7;
+            color: #4a4035;
+            word-break: break-all;
+            overflow-wrap: anywhere;
+        }
+
+        .note-name {
+            margin-top: 16px;
+            text-align: right;
+            font-family: "KaiTi", "STKaiti", "楷体", cursive;
+            font-size: 15px;
+            color: #8a6d50;
+        }
+
+        .note-name::before {
+            content: "—— ";
+            color: #b39b7e;
+        }
+
+        /* 发送时间落款 */
+        .note-time {
+            margin-top: 8px;
+            text-align: right;
+            font-family: "KaiTi", "STKaiti", "楷体", cursive;
+            font-size: 12px;
+            color: #b39b7e;
+        }
+
+        /* ---------- 管理员入口与删除按钮 ---------- */
+        .admin-btn {
+            margin-top: 12px;
+            padding: 4px 18px;
+            border: 1px solid #d8c9a8;
+            border-radius: 999px;
+            background: transparent;
+            color: #a08c75;
+            font-size: 13px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .admin-btn:hover {
+            background: #e07a5f;
+            border-color: #e07a5f;
+            color: #fff;
+        }
+
+        /* 删除按钮：默认隐藏，管理员模式（body.admin）下才显示 */
+        .note-del {
+            display: none;
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 22px;
+            height: 22px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.06);
+            color: #8a6d50;
+            font-size: 14px;
+            line-height: 22px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        body.admin .note-del {
+            display: block;
+        }
+
+        .note-del:hover {
+            background: #e8463a;
+            color: #fff;
+        }
+
+        /* 空墙提示 */
+        .empty {
+            width: 100%;
+            text-align: center;
+            padding: 80px 0;
+            font-size: 16px;
+            color: #b3a088;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 页面标题区 -->
+    <header class="board-header">
+        <h1>留言板</h1>
+        <p>贴一张便签，说点什么吧</p>
+        <button class="admin-btn" onclick="enterAdmin()">管理</button>
+    </header>
+
+    <!-- 发留言区域：昵称 + 留言内容 -->
+    <div class="compose">
+        <input type="text" id="name" placeholder="你的昵称" maxlength="20">
+        <textarea id="content" placeholder="写点什么……" maxlength="500" rows="3"></textarea>
+        <button class="submit-btn" onclick="sendMessage()">贴上墙</button>
+    </div>
+
+    <!-- 留言墙：服务器返回的便签会渲染在这里 -->
+    <main class="wall" id="wall"></main>
+
+    <script>
+        // 管理员口令：验证通过后进入管理模式，显示删除按钮
+        var adminKey = "";
+
+        // 功能：点击"管理"按钮，输入口令进入管理员模式
+        function enterAdmin()
+        {
+            var key = prompt("请输入管理员口令：");
+            if(key === null) return;    // 用户点了取消
+
+            key = key.trim();
+            if(key === "")
+            {
+                alert("口令不能为空");
+                return;
+            }
+
+            // 先向服务器验证口令，验证通过才进入管理模式
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "?checkkey=" + encodeURIComponent(key), true);
+
+            xhr.onreadystatechange = function()
+            {
+                if(xhr.readyState === 4 && xhr.status === 200)
+                {
+                    if(xhr.responseText === "OK")
+                    {
+                        // 口令正确：记住口令，给body加admin类显示删除按钮
+                        adminKey = key;
+                        document.body.classList.add("admin");
+                        alert("已进入管理员模式，点击便签右上角的 × 可以撕掉留言");
+                    }
+                    else
+                    {
+                        alert(xhr.responseText);    // 显示"口令错误"
+                    }
+                }
+            };
+
+            xhr.send();
+        }
+
+        // 功能：删除指定编号的留言（管理员模式专用）
+        function delMsg(id)
+        {
+            if(!confirm("确定要撕掉这张便签吗？")) return;
+
+            var xhr = new XMLHttpRequest();
+            // 删除请求：携带留言编号和管理员口令
+            xhr.open("GET", "?del=" + id + "&key=" + encodeURIComponent(adminKey), true);
+
+            xhr.onreadystatechange = function()
+            {
+                if(xhr.readyState === 4 && xhr.status === 200)
+                {
+                    if(xhr.responseText === "OK")
+                    {
+                        loadMessages();     // 删除成功，刷新留言墙
+                    }
+                    else
+                    {
+                        alert(xhr.responseText);    // 显示"口令错误"或"没找到该留言"
+                    }
+                }
+            };
+
+            xhr.send();
+        }
+
+        // 功能：从服务器拉取全部留言并渲染到墙上
+        function loadMessages()
+        {
+            var xhr = new XMLHttpRequest();     // 创建异步请求对象
+
+            // 相对地址带 list=1，服务器会返回全部留言的HTML片段
+            xhr.open("GET", "?list=1", true);
+
+            xhr.onreadystatechange = function()
+            {
+                if(xhr.readyState === 4 && xhr.status === 200)
+                {
+                    var html = xhr.responseText;
+                    // 没有留言时显示提示语
+                    if(html === "")
+                    {
+                        html = '<div class="empty">墙上还没有留言，来贴第一张便签吧</div>';
+                    }
+                    document.getElementById("wall").innerHTML = html;
+                }
+            };
+
+            xhr.send();
+        }
+
+        // 功能：把昵称和留言内容提交给服务器
+        function sendMessage()
+        {
+            var name = document.getElementById("name").value.trim();
+            var content = document.getElementById("content").value.trim();
+
+            // 简单的前端校验
+            if(name === "" || content === "")
+            {
+                alert("昵称和留言都不能为空哦");
+                return;
+            }
+
+            // 组装表单数据：中文等特殊字符需要URL编码
+            var data = "name=" + encodeURIComponent(name) + "&content=" + encodeURIComponent(content);
+
+            var xhr = new XMLHttpRequest();
+            xhr.open("POST", "", true);     // POST到当前页面地址
+
+            xhr.onreadystatechange = function()
+            {
+                if(xhr.readyState === 4 && xhr.status === 200)
+                {
+                    if(xhr.responseText === "OK")
+                    {
+                        // 提交成功：清空输入框并刷新留言墙
+                        document.getElementById("content").value = "";
+                        loadMessages();
+                    }
+                    else
+                    {
+                        alert("留言失败，请重试");
+                    }
+                }
+            };
+
+            xhr.send(data);
+        }
+
+        // 页面加载完成后自动拉取一次留言
+        window.onload = loadMessages;
+    </script>
+</body>
+</html>
